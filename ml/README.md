@@ -10,7 +10,7 @@ The script reads `MONGODB_URI` from the environment, or falls back to the existi
 
 Outputs are written to the ignored directory `ml/data/processed/`:
 
-- `employee_features.csv`: one row per employee represented by at least one primary telemetry collection.
+- `employee_features_.csv`: one row per employee represented by at least one primary telemetry collection.
 - `pipeline_report.json`: source counts, feature columns, data-availability warnings, and the training-sufficiency decision.
 
 ## Feature calculations
@@ -43,14 +43,14 @@ The Kaggle files under `ml/data/raw/` are not read or mixed into employee rows. 
 
 The pipeline does not train a model. Current real employee data is insufficient because the dataset is very small, phishing telemetry is absent, and current `RiskAssessment` values are outputs of the heuristic scoring formula rather than independent ground truth.
 
-## Baseline training
+## Risk-score regression
 
-Run the guarded classifier after building the dataset:
+The regression trainer reads `employee_cybersecurity_synthetic_3000_with_risk_score.csv` by default. This is separate from the MongoDB feature-extraction output above, which has no independent `risk_score` target.
 
 ```powershell
 python ml/train_risk_model.py
 ```
 
-The trainer requires a real `risk_label` column containing `Low`, `Medium`, or `High`. It never uses `heuristic_risk_level` as a target. It requires at least 30 valid labeled employees and at least 5 employees in every present class before using a stratified 80/20 train/test split. The baseline algorithm is isolated in `choose_classifier()` and marked `baseline — subject to change`.
+The trainer uses `risk_score` as a numeric 0–100 target and a random-forest regressor with an 80/20 train/test split. It excludes `employee_id`, `risk_label`, `heuristic_final_risk_score`, `heuristic_risk_level`, and the target itself from input features; heuristic availability is excluded as well. The report includes MAE, RMSE, and R².
 
-Every run writes `ml/data/processed/training_report.json`. A model is written to `ml/data/processed/risk_model.joblib` only after a valid training run; otherwise the report contains the skip reason and no accuracy is reported.
+The supplied dataset is synthetic, so its evaluation metrics describe this synthetic dataset only and do not establish real-world model performance. Every run writes `ml/data/processed/training_report.json`. A model is written to `ml/data/processed/risk_model.joblib` only after a valid training run.

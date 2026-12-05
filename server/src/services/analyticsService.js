@@ -1159,7 +1159,7 @@ async function getMLPredictions(employeeIds) {
       lowPredictions: 0,
       mediumPredictions: 0,
       highPredictions: 0,
-      averageConfidence: null,
+      averagePredictedRiskScore: null,
       latestPredictions: [],
     };
   }
@@ -1178,7 +1178,7 @@ async function getMLPredictions(employeeIds) {
         highPredictions: {
           $sum: { $cond: [{ $eq: ["$predictedRisk", "High"] }, 1, 0] },
         },
-        averageConfidence: { $avg: "$confidence" },
+        averagePredictedRiskScore: { $avg: "$predictedRiskScore" },
       },
     },
   ], employeeIds));
@@ -1210,6 +1210,7 @@ async function getMLPredictions(employeeIds) {
           },
         },
         predictedRisk: 1,
+        predictedRiskScore: 1,
         confidence: 1,
         modelVersion: 1,
         generatedAt: 1,
@@ -1223,9 +1224,9 @@ async function getMLPredictions(employeeIds) {
     lowPredictions: summary?.lowPredictions || 0,
     mediumPredictions: summary?.mediumPredictions || 0,
     highPredictions: summary?.highPredictions || 0,
-    averageConfidence:
-      typeof summary?.averageConfidence === "number"
-        ? summary.averageConfidence
+    averagePredictedRiskScore:
+      typeof summary?.averagePredictedRiskScore === "number"
+        ? summary.averagePredictedRiskScore
         : null,
     latestPredictions,
   };

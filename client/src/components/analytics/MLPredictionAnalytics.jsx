@@ -46,12 +46,12 @@ function MLPredictionAnalytics({ data = {} }) {
               <strong>{data?.highPredictions ?? 0}</strong>
             </div>
             <div>
-              <span className="ml-stat-label">Avg Confidence</span>
-              <strong>{data?.averageConfidence ?? 0}%</strong>
+              <span className="ml-stat-label">Average Risk Score</span>
+              <strong>{data?.averagePredictedRiskScore == null ? "N/A" : `${Math.round(data.averagePredictedRiskScore)} / 100`}</strong>
             </div>
             <div>
-              <span className="ml-stat-label">Latest Risk</span>
-              <strong>{predictions[0]?.predictedRisk ?? "N/A"}</strong>
+              <span className="ml-stat-label">Latest Risk Score</span>
+              <strong>{predictions[0]?.predictedRiskScore == null ? "N/A" : `${predictions[0].predictedRiskScore} / 100`}</strong>
             </div>
           </div>
         </>

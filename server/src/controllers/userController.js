@@ -133,7 +133,7 @@ exports.getEmployeeDetail = async (req, res, next) => {
         .select("finalRiskScore riskLevel trainingScore quizScore phishingScore securityAwarenessScore assessedAt")
         .lean(),
       AIPrediction.findOne({ userId: req.params.id })
-        .select("predictedRisk confidence modelVersion generatedAt")
+        .select("predictedRisk predictedRiskScore confidence modelVersion generatedAt")
         .sort({ generatedAt: -1 })
         .lean(),
     ]);

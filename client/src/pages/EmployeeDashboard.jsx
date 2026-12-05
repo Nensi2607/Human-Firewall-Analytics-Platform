@@ -112,7 +112,7 @@ const EmployeeDashboard = () => {
             <h2 className="panel-title">Overview</h2>
             <div className="employee-metrics-grid">
               <OverviewCard
-                title="Risk Score"
+                title="Predicted Risk Score"
                 value={
                   finalRiskScore == null ? "N/A" : `${finalRiskScore}%`
                 }

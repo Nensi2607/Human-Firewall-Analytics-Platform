@@ -132,7 +132,7 @@ export function downloadAnalyticsReport(data = {}) {
     const aiRows = (data.mlPredictions.latestPredictions || []).slice(0, 10).map((item) => ({
       Employee: item.employeeName || "Unknown",
       "Predicted Risk": item.predictedRisk || "N/A",
-      Confidence: `${formatValue(item.confidence != null ? Number(item.confidence) * 100 : "N/A")}%`,
+      "Predicted Risk Score": item.predictedRiskScore ?? "N/A",
       "Model Version": item.modelVersion || "N/A",
     }));
     y = addSectionToPdf(doc, "AI Predictions", aiRows, { startY: y });
@@ -169,7 +169,7 @@ export function downloadAnalyticsReport(data = {}) {
     sheets.push({ name: "AIPredictions", rows: (data.mlPredictions?.latestPredictions || []).slice(0, 20).map((item) => ({
       Employee: item.employeeName || "Unknown",
       "Predicted Risk": item.predictedRisk || "N/A",
-      Confidence: item.confidence != null ? `${Number(item.confidence) * 100}%` : "N/A",
+      "Predicted Risk Score": item.predictedRiskScore ?? "N/A",
       "Model Version": item.modelVersion || "N/A",
       "Generated At": item.generatedAt || "N/A",
     })) });

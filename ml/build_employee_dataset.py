@@ -27,7 +27,7 @@ from pymongo import MongoClient
 
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_OUTPUT = ROOT / "ml" / "data" / "processed" / "employee_features.csv"
+DEFAULT_OUTPUT = ROOT / "ml" / "data" / "processed" / "employee_features_.csv"
 DEFAULT_REPORT = ROOT / "ml" / "data" / "processed" / "pipeline_report.json"
 
 

@@ -14,11 +14,17 @@ const aiPredictionSchema = new mongoose.Schema({
     required: true,
   },
 
+  predictedRiskScore: {
+    type: Number,
+    min: 0,
+    max: 100,
+    required: true,
+  },
+
   confidence: {
     type: Number,
     min: 0,
     max: 1,
-    required: true,
   },
 
   modelVersion: {

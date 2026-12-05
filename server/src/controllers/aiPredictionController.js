@@ -36,7 +36,7 @@ exports.predictAndSave = async (req, res, next) => {
 				id: prediction._id,
 				userId: prediction.userId,
 				predictedRisk: prediction.predictedRisk,
-				confidence: prediction.confidence,
+				predictedRiskScore: prediction.predictedRiskScore,
 				modelVersion: prediction.modelVersion,
 				generatedAt: prediction.generatedAt,
 			},

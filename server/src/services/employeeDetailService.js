@@ -122,6 +122,7 @@ const buildEmployeeDetail = ({
     aiPrediction: prediction
       ? {
           predictedRisk: prediction.predictedRisk || null,
+          predictedRiskScore: prediction.predictedRiskScore ?? null,
           confidence: prediction.confidence ?? null,
           modelVersion: prediction.modelVersion || null,
           generatedAt: prediction.generatedAt || null,

@@ -7,6 +7,12 @@ import app
 
 
 class PredictionPersistenceTests(unittest.TestCase):
+    def test_default_model_path_matches_trainer_output(self):
+        self.assertEqual(
+            app.MODEL_PATH,
+            app.ROOT / "ml" / "data" / "processed" / "risk_model.joblib",
+        )
+
     def test_health_reports_missing_model_as_unavailable(self):
         missing_model = Path(__file__).with_name("missing-risk-model.joblib")
         with patch.object(app, "MODEL_PATH", missing_model):
@@ -39,6 +45,28 @@ class PredictionPersistenceTests(unittest.TestCase):
         cleaned, errors = app.validate_features(payload)
         self.assertIsNone(cleaned)
         self.assertIn("Unknown feature fields: userId.", errors)
+
+    def test_predict_returns_bounded_regression_score(self):
+        class FakeRegressor:
+            def predict(self, frame):
+                self.frame = frame
+                return [103.456]
+
+        payload = {
+            feature: False if feature == "phishing_data_available" else 0
+            for feature in app.MODEL_FEATURES
+        }
+        model = FakeRegressor()
+        with (
+            patch.object(app, "model_available", return_value=True),
+            patch.object(app, "load_model", return_value=model),
+        ):
+            response = app.app.test_client().post("/predict", json=payload)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["predicted_risk_score"], 100)
+        self.assertEqual(list(model.frame.columns), app.MODEL_FEATURES)
+        self.assertNotIn("confidence", response.get_json())
 
 
 if __name__ == "__main__":

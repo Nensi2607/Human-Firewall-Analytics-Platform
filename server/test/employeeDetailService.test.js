@@ -39,7 +39,7 @@ test("buildEmployeeDetail combines profile, activity, risk, phishing, and predic
     ],
     phishingAwareness: { totalScenarios: 20, correctAnswers: 16, score: 80, completedAt: "2025-01-07T00:00:00.000Z" },
     riskAssessment: { finalRiskScore: 72, riskLevel: "High", assessedAt: "2025-01-08T00:00:00.000Z" },
-    prediction: { predictedRisk: "High", confidence: 0.87, modelVersion: "risk-v1", generatedAt: "2025-01-09T00:00:00.000Z" },
+    prediction: { predictedRisk: "High", predictedRiskScore: 82.4, confidence: 0.87, modelVersion: "risk-v1", generatedAt: "2025-01-09T00:00:00.000Z" },
   });
 
   assert.equal(detail.employee._id, "employee-1");
@@ -55,6 +55,7 @@ test("buildEmployeeDetail combines profile, activity, risk, phishing, and predic
   assert.equal(detail.risk.finalRiskScore, 72);
   assert.equal(detail.risk.riskLevel, "High");
   assert.equal(detail.aiPrediction.predictedRisk, "High");
+  assert.equal(detail.aiPrediction.predictedRiskScore, 82.4);
   assert.equal(detail.aiPrediction.confidence, 0.87);
   assert.equal(detail.phishingAwareness.score, 80);
 });

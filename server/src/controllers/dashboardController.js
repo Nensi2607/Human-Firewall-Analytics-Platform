@@ -4,7 +4,7 @@ const QuizResult = require("../models/QuizResult");
 const Training = require("../models/Training");
 const TrainingProgress = require("../models/TrainingProgress");
 const PhishingAwarenessResult = require("../models/PhishingAwarenessResult");
-const RiskAssessment = require("../models/RiskAssessment");
+const AIPrediction = require("../models/AIPrediction");
 const PhishingCampaign = require("../models/PhishingCampaign");
 const { calculateRiskAssessment } = require("../services/riskAssessmentService");
 
@@ -32,26 +32,70 @@ exports.getAdminDashboard = async (req, res, next) => {
       role: "employee",
       status: "inactive",
     });
-    const riskData = await RiskAssessment.aggregate([
+    const [riskData] = await AIPrediction.aggregate([
+      {
+        $match: {
+          predictedRiskScore: { $gte: 0, $lte: 100 },
+        },
+      },
+      {
+        $sort: {
+          userId: 1,
+          generatedAt: -1,
+          _id: -1,
+        },
+      },
+      {
+        $group: {
+          _id: "$userId",
+          riskScore: { $first: "$predictedRiskScore" },
+        },
+      },
       {
         $group: {
           _id: null,
-          averageRiskScore: { $avg: "$finalRiskScore" },
+          averageRiskScore: { $avg: "$riskScore" },
+          scoredEmployees: { $sum: 1 },
+          lowRiskEmployees: {
+            $sum: { $cond: [{ $lte: ["$riskScore", 30] }, 1, 0] },
+          },
+          mediumRiskEmployees: {
+            $sum: {
+              $cond: [
+                {
+                  $and: [
+                    { $gt: ["$riskScore", 30] },
+                    { $lte: ["$riskScore", 60] },
+                  ],
+                },
+                1,
+                0,
+              ],
+            },
+          },
+          highRiskEmployees: {
+            $sum: { $cond: [{ $gt: ["$riskScore", 60] }, 1, 0] },
+          },
         },
       },
     ]);
     const averageRiskScore =
-      riskData.length &&
-      typeof riskData[0].averageRiskScore === "number"
-        ? Math.round(riskData[0].averageRiskScore)
+      typeof riskData?.averageRiskScore === "number"
+        ? Math.round(riskData.averageRiskScore)
         : null;
-    const [trainingCount, completedTrainingCount, campaignCount, highRiskEmployees] =
-      await Promise.all([
-        Training.countDocuments(),
-        TrainingProgress.countDocuments({ completed: true }),
-        PhishingCampaign.countDocuments(),
-        RiskAssessment.countDocuments({ riskLevel: "High" }),
-      ]);
+    const averageRiskLevel =
+      averageRiskScore == null
+        ? null
+        : averageRiskScore <= 30
+        ? "Low"
+        : averageRiskScore <= 60
+        ? "Medium"
+        : "High";
+    const [trainingCount, completedTrainingCount, campaignCount] = await Promise.all([
+      Training.countDocuments(),
+      TrainingProgress.countDocuments({ completed: true }),
+      PhishingCampaign.countDocuments(),
+    ]);
     const employeeTrainingAssignments = totalEmployees * trainingCount;
 
     res.status(200).json({
@@ -63,10 +107,14 @@ exports.getAdminDashboard = async (req, res, next) => {
         activeEmployees,
         inactiveEmployees,
         averageRiskScore,
+        averageRiskLevel,
+        scoredEmployees: riskData?.scoredEmployees ?? 0,
+        lowRiskEmployees: riskData?.lowRiskEmployees ?? 0,
+        mediumRiskEmployees: riskData?.mediumRiskEmployees ?? 0,
+        highRiskEmployees: riskData?.highRiskEmployees ?? 0,
         completedTrainings: completedTrainingCount,
         pendingTrainings: Math.max(employeeTrainingAssignments - completedTrainingCount, 0),
         campaignCount,
-        highRiskEmployees,
       },
     });
 
@@ -109,7 +157,7 @@ exports.getEmployeeDashboard = async (req, res, next) => {
     const phishingAwareness = await PhishingAwarenessResult.findOne({
       userId: req.user._id,
     }).select("totalScenarios correctAnswers score completedAt");
-    const riskAssessment = await calculateRiskAssessment(req.user._id);
+    const { assessment: riskAssessment } = await calculateRiskAssessment(req.user._id);
     const [trainingProgress, quizResults] = await Promise.all([
       TrainingProgress.find({
         userId: req.user._id,

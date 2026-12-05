@@ -9,15 +9,15 @@ cd "C:\Users\nensi\OneDrive\Desktop\SGP\Human-Firewall-Analytics-Platform\ai-ser
 python app.py
 ```
 
-The API listens on port 8000 by default. The default model path is the generated, git-ignored `ml/data/processed/risk_model.joblib`. The guarded trainer writes there only when it has sufficient real employee records and independent risk labels. The tracked models under `ml/models/` are not used by default because they are synthetic development artifacts.
+The API listens on port 8000 by default. The default model path is the generated, git-ignored `ml/data/processed/risk_model.joblib`. The trainer writes a regression model there after validating the `risk_score` target. The tracked models under `ml/models/` are not used by default.
 
-Set `HFAP_MODEL_PATH` only when deliberately deploying a separately validated model artifact. Do not point it at the synthetic development model.
+Set `HFAP_MODEL_PATH` only when deliberately deploying a separate model artifact.
 
 ## Health check
 
 ### GET /health
 
-Returns readiness information for the service and whether the validated model file exists. The API can be healthy while prediction is unavailable because no eligible model has been trained.
+Returns readiness information for the service and whether the regression model file exists. The API can be healthy while prediction is unavailable because no model has been trained.
 
 Example response:
 
@@ -26,7 +26,7 @@ Example response:
   "status": "ok",
   "service": "hfap-risk-prediction",
   "model_available": true,
-  "model_version": "baseline-logistic-regression-v1"
+  "model_version": "baseline-random-forest-regression-v1"
 }
 ```
 
@@ -63,9 +63,8 @@ Valid output:
 
 ```json
 {
-  "predicted_risk": "Low",
-  "confidence": 0.81,
-  "model_version": "baseline-logistic-regression-v1"
+  "predicted_risk_score": 42.7,
+  "model_version": "baseline-random-forest-regression-v1"
 }
 ```
 
@@ -88,6 +87,6 @@ Valid output:
 }
 ```
 
-The Node.js backend stores successful predictions in the MongoDB `AIPrediction` collection with the authenticated employee ID, model version, confidence, and generation time. The Flask service itself does not access MongoDB.
+The Node.js backend stores successful predictions in the MongoDB `AIPrediction` collection with the authenticated employee ID, predicted score, model version, and generation time. The Flask service itself does not access MongoDB.
 
-If no eligible model file exists, `/predict` responds with HTTP 503. Do not use synthetic training reports or model artifacts as evidence of real employee prediction performance.
+If no model file exists, `/predict` responds with HTTP 503. The supplied training dataset is synthetic; its predictions and metrics are not evidence of real employee prediction performance.

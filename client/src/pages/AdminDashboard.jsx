@@ -91,7 +91,11 @@ const AdminDashboard = () => {
           title="Risk"
           value={dashboard?.averageRiskScore == null ? "N/A" : `${dashboard.averageRiskScore}%`}
           accent="#EF4444"
-          subtitle="Average"
+          subtitle={
+            dashboard?.averageRiskLevel
+              ? `${dashboard.averageRiskLevel} average; ${dashboard.scoredEmployees} scored (Low ${dashboard.lowRiskEmployees}, Medium ${dashboard.mediumRiskEmployees}, High ${dashboard.highRiskEmployees})`
+              : "No model scores yet"
+          }
         />
 
         <DashboardCard

@@ -6,7 +6,7 @@ ml/data/processed/synthetic_employee_features.csv, then generates many varied
 employees around those profiles. Some features are borrowed from a neighbouring
 class and a few labels are flipped, so classes overlap like real data would.
 
-Output: ml/data/processed/employee_features.csv (the default input of
+Output: ml/data/processed/employee_features_.csv (the default input of
 train_risk_model.py). Labels come from the simulated class, NOT from real
 incidents. Anything trained on this is a demo baseline.
 """
@@ -18,7 +18,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parent
 SEED_CSV = ROOT / "data" / "processed" / "synthetic_employee_features.csv"
-OUT_CSV = ROOT / "data" / "processed" / "employee_features.csv"
+OUT_CSV = ROOT / "data" / "processed" / "employee_features_.csv"
 
 LABELS = ["Low", "Medium", "High"]
 NEIGHBOURS = {"Low": ["Medium"], "Medium": ["Low", "High"], "High": ["Medium"]}

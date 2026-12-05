@@ -13,7 +13,7 @@ HFAP includes role-based authentication, admin employee and department managemen
 ## Operational Notes
 
 - Human Risk Score uses a transparent prototype formula. It is not a validated prediction and should be interpreted with its displayed component data.
-- The AI service serves only a model generated at `ml/data/processed/risk_model.joblib`. The guarded trainer requires sufficient real employee records and independent labels. Tracked model files are synthetic development artifacts and are not served by default.
+- The AI service serves the regression model generated at `ml/data/processed/risk_model.joblib`. The current `risk_score` training dataset is synthetic, so its outputs are demo estimates rather than validated real-employee assessments. Tracked model files under `ml/models/` are not served by default.
 - Without SMTP configuration, phishing campaign launch generates a local preview only. It does not send email or create delivered simulation attempts.
 - Password recovery is not configured; inactive or locked-out users need administrator assistance.
 

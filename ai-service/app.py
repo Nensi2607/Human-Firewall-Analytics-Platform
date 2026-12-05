@@ -1,4 +1,4 @@
-"""HFAP employee risk prediction API.
+"""HFAP employee risk-score regression API.
 
 This service only serves a model produced by ml/train_risk_model.py. It does
 not train models, create fake predictions, access MongoDB, or save predictions
@@ -22,11 +22,10 @@ ROOT = Path(__file__).resolve().parents[1]
 MODEL_PATH = Path(
     os.getenv(
         "HFAP_MODEL_PATH",
-        ROOT / "ml" / "models" / "risk_model.joblib",
+        ROOT / "ml" / "data" / "processed" / "risk_model.joblib",
     )
 )
-MODEL_VERSION = "baseline-logistic-regression-v1"
-RISK_CLASSES = ["Low", "Medium", "High"]
+MODEL_VERSION = "baseline-random-forest-regression-v1"
 
 # This order matches the feature DataFrame used by train_risk_model.py.
 MODEL_FEATURES = [
@@ -131,7 +130,7 @@ def health() -> Any:
       "status": "ok",
       "service": "hfap-risk-prediction",
       "model_available": true,
-      "model_version": "baseline-logistic-regression-v1"
+      "model_version": "baseline-random-forest-regression-v1"
     }
     """
     available = model_available()
@@ -147,7 +146,7 @@ def health() -> Any:
 
 @app.post("/predict")
 def predict() -> Any:
-    """Predict an employee risk category from the cleaned feature vector.
+    """Predict a numeric employee risk score from the cleaned feature vector.
 
     Request body example:
     {
@@ -171,9 +170,8 @@ def predict() -> Any:
 
     Success response example:
     {
-      "predicted_risk": "Low",
-      "confidence": 0.81,
-      "model_version": "baseline-logistic-regression-v1"
+      "predicted_risk_score": 42.7,
+      "model_version": "baseline-random-forest-regression-v1"
     }
     """
     features, errors = validate_features(request.get_json(silent=True))
@@ -186,8 +184,8 @@ def predict() -> Any:
                 {
                     "error": "model_unavailable",
                     "message": (
-                        "Risk prediction is unavailable because the baseline model has not "
-                        "been trained. Sufficient independently labeled employee data is unavailable."
+                        "Risk-score prediction is unavailable because the regression model has not "
+                        "been trained on data with valid risk_score targets."
                     ),
                     "model_available": False,
                 }
@@ -198,20 +196,18 @@ def predict() -> Any:
     try:
         model = load_model()
         frame = pd.DataFrame([features], columns=MODEL_FEATURES)
-        predicted_risk = str(model.predict(frame)[0])
-        probabilities = model.predict_proba(frame)[0]
-        confidence = float(max(probabilities))
+        predicted_risk_score = float(model.predict(frame)[0])
     except Exception as error:
         app.logger.exception("Risk prediction failed")
         return jsonify({"error": "prediction_failed", "message": str(error)}), 500
 
-    if predicted_risk not in RISK_CLASSES:
-        return jsonify({"error": "prediction_failed", "message": "Model returned an invalid risk category."}), 500
+    if not math.isfinite(predicted_risk_score):
+        return jsonify({"error": "prediction_failed", "message": "Model returned a non-finite risk score."}), 500
+    predicted_risk_score = round(min(100.0, max(0.0, predicted_risk_score)), 2)
 
     return jsonify(
         {
-            "predicted_risk": predicted_risk,
-            "confidence": confidence,
+            "predicted_risk_score": predicted_risk_score,
             "model_version": MODEL_VERSION,
         }
     )

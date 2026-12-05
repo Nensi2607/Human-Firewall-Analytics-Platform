@@ -1,11 +1,10 @@
 const AIPrediction = require("../models/AIPrediction");
-const { buildFeaturesForUser } = require("./aiService");
+const aiService = require("./aiService");
 
 const AI_SERVICE_URL = process.env.AI_SERVICE_URL || "http://localhost:8000";
-const RISK_CATEGORIES = new Set(["Low", "Medium", "High"]);
 
 const generatePredictionForUser = async (userId) => {
-  const features = await buildFeaturesForUser(userId);
+  const features = await aiService.buildFeaturesForUser(userId);
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 10000);
   let predictionResponse;
@@ -31,13 +30,12 @@ const generatePredictionForUser = async (userId) => {
     throw error;
   }
 
-  const { predicted_risk: predictedRisk, confidence, model_version: modelVersion } = predictionBody;
+  const { predicted_risk_score: predictedRiskScore, model_version: modelVersion } = predictionBody;
   if (
-    !RISK_CATEGORIES.has(predictedRisk) ||
-    typeof confidence !== "number" ||
-    !Number.isFinite(confidence) ||
-    confidence < 0 ||
-    confidence > 1 ||
+    typeof predictedRiskScore !== "number" ||
+    !Number.isFinite(predictedRiskScore) ||
+    predictedRiskScore < 0 ||
+    predictedRiskScore > 100 ||
     typeof modelVersion !== "string" ||
     !modelVersion.trim()
   ) {
@@ -47,10 +45,13 @@ const generatePredictionForUser = async (userId) => {
     throw error;
   }
 
+  const predictedRisk =
+    predictedRiskScore <= 30 ? "Low" : predictedRiskScore <= 60 ? "Medium" : "High";
+
   return AIPrediction.create({
     userId,
     predictedRisk,
-    confidence,
+    predictedRiskScore,
     modelVersion,
     generatedAt: new Date(),
   });

@@ -1,22 +1,27 @@
 const RiskAssessment = require("../models/RiskAssessment");
+const AIPrediction = require("../models/AIPrediction");
 const { calculateRiskAssessment } = require("../services/riskAssessmentService");
 const { getEmployeeRecommendations } = require("../services/recommendationService");
 const { createUserNotification } = require("../services/notificationService");
-const { generatePredictionForUser } = require("../services/predictionService");
 
 exports.getRiskAssessment = async (req, res, next) => {
 	try {
-		const assessment = await RiskAssessment.findOne({
-			userId: req.user._id,
-		})
-			.select(
-				"trainingScore quizScore phishingScore securityAwarenessScore finalRiskScore riskLevel assessedAt"
-			)
-			.lean();
+		const [assessment, prediction] = await Promise.all([
+			RiskAssessment.findOne({ userId: req.user._id })
+				.select(
+					"trainingScore quizScore phishingScore securityAwarenessScore finalRiskScore riskLevel assessedAt"
+				)
+				.lean(),
+			AIPrediction.findOne({ userId: req.user._id })
+				.select("predictedRisk predictedRiskScore modelVersion generatedAt")
+				.sort({ generatedAt: -1 })
+				.lean(),
+		]);
 
 		res.status(200).json({
 			success: true,
 			data: assessment,
+			prediction,
 		});
 	} catch (err) {
 		next(err);
@@ -28,7 +33,7 @@ exports.calculateCurrentRiskAssessment = async (req, res, next) => {
 		const previousAssessment = await RiskAssessment.findOne({
 			userId: req.user._id,
 		}).select("riskLevel").lean();
-		const assessment = await calculateRiskAssessment(req.user._id);
+		const { assessment, prediction } = await calculateRiskAssessment(req.user._id);
 		if (
 			previousAssessment?.riskLevel &&
 			assessment?.riskLevel &&
@@ -44,14 +49,6 @@ exports.calculateCurrentRiskAssessment = async (req, res, next) => {
 		const recommendations = assessment
 			? await getEmployeeRecommendations(req.user)
 			: [];
-		let prediction = null;
-		if (assessment) {
-			try {
-				prediction = await generatePredictionForUser(req.user._id);
-			} catch (predictionError) {
-				console.warn("AI prediction unavailable during risk calculation:", predictionError.message);
-			}
-		}
 
 		res.status(200).json({
 			success: true,
